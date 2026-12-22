@@ -30,13 +30,25 @@ section{display:flex;flex-direction:column}aside,aside:last-of-type{padding:6px;
 #tools{grid-template-columns:repeat(7,minmax(0,1fr))}#tools button:last-child{grid-column:auto;flex-direction:column;gap:1px}#tools button:last-child svg{height:clamp(34px,6vh,62px);max-width:100%}
 }
 @media(min-width:761px) and (max-height:795px){.grid svg{height:43px}aside:last-of-type .grid svg{height:35px}h2{margin-bottom:6px;font-size:18px}.grid{gap:6px}#tools button{padding:3px}article{min-height:clamp(380px,calc(100vh - 250px),535px)}}
+
+#zoomBar,#drawer{position:absolute;background:#f3efff;border-radius:16px;padding:4px;display:flex;gap:4px;box-shadow:0 2px 6px #41377822}
+#zoomBar{top:8px;left:8px}#drawer{right:7px;top:50%;transform:translateY(-50%);align-items:center}
+#zoomBar button,#toggle{padding:0;width:35px;height:36px;font-size:22px;color:#6942bd}
+#zoomBar #resetZoom{width:58px;font-size:15px}
+#toggle{width:26px;height:58px;font-size:30px}
+#stamps:not([hidden]){display:grid;grid-template-columns:repeat(2,48px);gap:5px;padding:4px}
+#stamps button{padding:6px;height:47px;border:2px solid transparent}
+#stamps svg{width:100%;height:100%}
+#stamps [aria-pressed=true]{border-color:#8252d5}
+#notice{text-align:center;color:#a22}
+@media(max-width:600px){#drawer{top:58%}#stamps button{height:39px}#zoomBar{top:2px;left:2px}}
 </style>
 <main><header><h1><svg viewBox="0 0 90 62"><g fill="none" stroke-width="9"><path d="M9 47a36 36 0 0 1 72 0" stroke="#ff6589"/><path d="M18 47a27 27 0 0 1 54 0" stroke="#ffc447"/><path d="M27 47a18 18 0 0 1 36 0" stroke="#42cbbb"/><path d="M36 47a9 9 0 0 1 18 0" stroke="#966bea"/></g><path fill="white" stroke="#badeef" stroke-width="2" id="cloud" d="M10 58C-3 58 0 43 8 43Q16 27 27 43C39 42 39 58 28 58Z"/><use href="#cloud" x="52"/></svg>Maeve’s <span>Paintbox</span></h1><nav></nav></header>
 <div id="guide"><strong id="status" role="status">USB DualSense · Press ✕ to connect</strong>
 <span><b>Left stick</b> Move</span><span><b>R2 / ✕</b> Paint</span><span><b>L2</b> Slow</span>
 <span><b>L1 / R1</b> Colour</span><span><b>◀ ▶</b> Tool</span><span><b>▲ ▼</b> Size</span>
 <span><b>△</b> Picture</span><span><b>○</b> Undo</span><span><b>Hold □</b> Wipe</span><span><b>Options</b> Save</span></div>
-<section><aside><div id="albums"><button>Christmas</button><button>Friends</button></div><div class=grid id=pics></div></aside><article><canvas></canvas><div id="aim" hidden></div></article><aside><h2>Paint tools</h2><div class=grid id=tools></div><hr><h2>Size</h2><div class=row></div></aside></section><footer></footer></main>
+<div hidden id="notice">Autosave unavailable. Use Save to keep a copy.</div><section><aside><div id="albums"><button>Christmas</button><button>Friends</button></div><div class=grid id=pics></div></aside><article><canvas></canvas><div id="aim" hidden></div><div id="zoomBar"><button id="minus" aria-label="Zoom out">−</button><button id="resetZoom" title="Reset to 100%" aria-label="Reset zoom to 100%">100%</button><button id="plus" aria-label="Zoom in">+</button></div><div id="drawer"><button id="toggle" aria-label="Stamp drawer" aria-expanded="false">‹</button><div id="stamps" hidden></div></div></article><aside><h2>Paint tools</h2><div class=grid id=tools></div><hr><h2>Size</h2><div class=row></div></aside></section><footer></footer></main>
 <script>
 const $=q=>document.querySelector(q),ink='#332d49',svg=(body,v='0 0 600 500',w=8)=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+v+'" stroke="'+ink+'" stroke-linecap="round" stroke-linejoin="round" stroke-width="'+w+'" fill="white">'+body+'</svg>'
 function art(n,preview){
@@ -49,7 +61,7 @@ if(n>=6){
  const box=(x,y,w,h,r,f)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+f+'"/>'
  const shine=(x,y)=>at(x,y,p('M0 -46L14 -15L48 -12L23 11L30 44L0 27L-30 44L-23 11L-48 -12L-14 -15Z',gold))
  const smile=(x,y)=>at(x,y,e(-39,0,8,10,ink)+e(39,0,8,10,ink)+p('M-17 16Q0 35 17 16'))
- a=preview?'':at(61,105,star)+at(541,365,star)+at(531,62,heart)+m(e(38,283,10))+e(119,44,8)
+ a=preview?'':at(61,105,star)+at(541,365,star)+at(531,62,heart)+m(e(38,283,10))
  if(n===6){
  a+=box(390,68,55,130,8,brown)+box(380,51,75,34,10,red)
  a+=p('M109 445V216L300 55L491 216V445Z',brown)
@@ -106,15 +118,15 @@ let b=document.createElement('button');b.title=name;b.setAttribute('aria-label',
 }
 function select(b){for(let a of b.parentNode.querySelectorAll('button'))a.setAttribute('aria-pressed',a===b)}
 function action(name,d,fn){let b=button('nav',name,svg('<path stroke="currentColor" fill="none" d="'+d+'"/>','0 0 24 24',2.4)+name,fn);b.id=name.toLowerCase().split(' ')[0];return b}
-let undo=action('Undo','M9 4L3 10L9 16M4 10H15C23 10 23 21 15 21H11',()=>{if(!pointer&&page.history.length){paint.putImageData(page.history.pop(),0,0);render()}})
-action('Wipe clean','M4 7H20M9 7V3H15V7M6 8L7 21H17L18 8M10 11V17M14 11V17',()=>{if(!pointer){remember();paint.clearRect(0,0,W,H);render()}})
+let undo=action('Undo','M9 4L3 10L9 16M4 10H15C23 10 23 21 15 21H11',()=>{if(!loading&&!pointer&&page.history.length){paint.putImageData(page.history.pop(),0,0);render();persist()}})
+action('Wipe clean','M4 7H20M9 7V3H15V7M6 8L7 21H17L18 8M10 11V17M14 11V17',()=>{if(!loading&&!pointer){remember();paint.clearRect(0,0,W,H);render();persist()}})
 action('Save','M12 3V16M6 10L12 16L18 10M3 16V21H21V16',()=>{let a=document.createElement('a');a.download='Maeve-'+names[index]+'.png';a.href=c.toDataURL();a.click()})
 const c=$('canvas'),ctx=c.getContext('2d'),W=c.width=1200,H=c.height=1000,layer=()=>{let t=document.createElement('canvas');t.width=W;t.height=H;return t.getContext('2d',{willReadFrequently:true})},names=['Tiger','Bear','Bunny','Unicorn','Rosie','Max','House','Tree','Snowman','Stocking','Present','Reindeer']
 let page,paint,index,pointer,last,tool,size,colour
 function loadArt(s){let i=new Image;i.onload=render;i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s.replace('<svg ','<svg width="1200" height="1000" '));return i}
 let pages=names.map((name,i)=>{
 let s=art(i,false)
-let b=button('#pics',name,art(i,true)+name,b=>{if(pointer)return;select(b);index=i;
+let b=button('#pics',name,art(i,true)+name,b=>{if(pointer)return;select(b);index=i;scaleTo(1);
 $('#pics').classList.toggle('festive',i>=6)
 select($('#albums').children[i>=6?0:1])
 for(const other of pages)if(other!==pages[i]&&other.lines){other.lines.width=0;other.lines=null}
@@ -145,18 +157,106 @@ if(pages.reduce((sum,p)=>sum+p.history.length,0)>=12)pages.filter(p=>p!==page).s
 let icons=[
 '<rect x="24" y="5" width="16" height="39" rx="5" fill="#ff7497"/><path d="M24 36H40V45H24Z" fill="#ffcad8"/><path d="M26 45L30 57H34L38 45Z" fill="#e94076"/>',
 '<path d="M23 15H41V44L32 59L23 44Z" fill="#ffe3b6"/><path d="M23 13H41V44L32 40L23 44Z" fill="#ffbf39"/><path d="M23 14V9Q23 5 27 5H37Q41 5 41 9V14Z" fill="#ff8985"/><path d="M32 15V39M29 54H35" fill="none"/>',
-'<path d="M25 34Q25 4 32 4Q39 4 39 34Z" fill="#4ecdc4"/><path d="M24 29H40V38H24Z" fill="#c2d9f4"/><path d="M26 38C15 49 28 59 41 59C35 51 49 46 38 38Z" fill="#ab72ef"/>',
+'<path d="M25 34Q25 4 32 4Q39 4 39 34Z" fill="#4ecdc4"/><path d="M24 29H40V38H24Z" fill="#c2d9f4"/><path d="M25 38Q20 45 17 60L23 57L27 61L31 55L34 60L42 58Q45 49 38 38Z" fill="#ab72ef"/><path d="M26 45L23 55M33 46L34 54M38 47L39 54" stroke-width="1.6"/>',
 '<path d="M28 22H36V59H28Z" fill="#a97af7"/><path d="M32 1L38 14L52 16L41 26L44 40L32 33L20 40L23 26L12 16L26 14Z" fill="#ffda49"/><path d="M8 35V45M3 40H13M54 31V39M50 35H58"/>',
 '<path d="M13 19H50V51Q50 56 45 56H18Q13 56 13 51Z" fill="#66bef9"/><path d="M13 21C13 -1 50 -1 50 21" fill="none"/><path d="M10 18H53V29Q52 36 45 31V40Q39 48 34 40V30Q26 36 22 29H10Z" fill="#69e2be"/>',
 '<rect x="18" y="7" width="28" height="49" rx="6" fill="#ff92bd"/><path d="M18 23H46V40H18Z" fill="#c2e5ff"/>']
 icons.push(['#ff488a','#ff9245','#ffd640','#4bcd87','#39bfff','#9459ed'].map((f,i)=>'<circle fill="'+f+'" stroke="none" cx="'+(9+i*9)+'" cy="'+(38-14*Math.sin(i*.628))+'" r="7"/>').join(''))
-;['Pen','Pencil','Brush','Magic','Fill','Eraser','Rainbow'].forEach((name,i)=>button('#tools',name,svg('<g transform="rotate('+(i===4?-18:36)+' 32 32)">'+icons[i]+'</g>','0 0 64 64',3)+name,b=>{select(b);tool=i}))
+;['Pen','Pencil','Brush','Stamps','Fill','Eraser','Rainbow'].forEach((name,i)=>button('#tools',name,svg('<g transform="rotate('+(i===4?-18:36)+' 32 32)">'+icons[i]+'</g>','0 0 64 64',3)+name,b=>{select(b);tool=i;drawer(i===3)}))
 ;[9,19,36,64].forEach((v,i)=>button('.row',['Tiny','Small','Medium','Big'][i],'<i style="--s:'+(6+6*i)+'px"></i>',b=>{size=v;select(b)}))
 function newColour(col,b){colour=col;select(b);if(tool===5)$('#tools button').click()}
 ;['ff507c','f44140','ff9033','ffd338','95dc43','20ba81','23d1d0','419bf9','5656d9','ad61ef','ff99cc','a26748','352e48'].forEach((hex,i)=>button('footer',['Rose','Red','Orange','Yellow','Lime','Green','Turquoise','Blue','Indigo','Purple','Pink','Brown','Ink'][i],'',b=>newColour('#'+hex,b)).style.setProperty('--c','#'+hex))
 $('footer').insertAdjacentHTML('beforeend','<label title="More colours"><input type=color aria-label="More colours"></label>')
 $('input').oninput=e=>{newColour(e.target.value,e.target.parentNode);e.target.parentNode.style.background=colour}
-function fit(){let box=$('article'),s=Math.min(box.clientWidth/W,box.clientHeight/H);Object.assign(c.style,{width:W*s+'px',height:H*s+'px',left:(box.clientWidth-W*s)/2+'px',top:(box.clientHeight-H*s)/2+'px'})}
+let zoom=1,dx=0,dy=0,stamp=0,db,loading=true
+const shapes=[
+['Star','M0 -48L14 -15L48 -15L21 8L30 43L0 25L-30 43L-21 8L-48 -15L-14 -15Z'],
+['Love heart','M0 43C-92 -19 -25 -66 0 -27C25 -66 92 -19 0 43Z'],
+['Thumbs up','M-45 -8H-26V41H-45ZM-20 -8Q-4 -21 1 -45Q20 -50 13 -14H36Q49 -14 43 4L33 36Q30 43 16 41L-20 37Z'],
+['Christmas tree','M0 -48L30 -10H19L39 14H26L47 35H9V46H-9V35H-47L-26 14H-39L-19 -10H-30Z'],
+['Present','M-40 -6H-5V42H-40ZM5 -6H40V42H5ZM-46 -26H-5V-12H-46ZM5 -26H46V-12H5ZM0 -29C-66 -23 -24 -67 0 -29C24 -67 66 -23 0 -29Z'],
+['Butterfly','M0 -8C-62 -88 -54 6 -25 5C-65 35 -11 65 0 12C11 65 65 35 25 5C54 6 62 -88 0 -8Z'],
+['Flower','M0 -26C18 -78 55 -27 25 -10C75 -14 44 45 17 23C26 62 -26 62 -17 23C-44 45 -75 -14 -25 -10C-55 -27 -18 -78 0 -26Z M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0'],
+['Snowflake',Array.from({length:6},(_,i)=>[[0,-48],[5,-48],[5,-33],[15,-41],[20,-35],[5,-22],[5,-4]].map(([x,y])=>{let a=i*Math.PI/3;return [x*Math.cos(a)-y*Math.sin(a),y*Math.cos(a)+x*Math.sin(a)].join(',')}).join(' ')).join(' ').replace(/^/,'M')+'Z']
+]
+function drawer(open){$('#stamps').hidden=!open;$('#toggle').textContent=open?'›':'‹';$('#toggle').setAttribute('aria-expanded',open)}
+$('#toggle').onclick=()=>drawer($('#stamps').hidden)
+shapes.forEach(([name,path],i)=>button('#stamps',name,svg('<path fill="'+['#ffbf24','#fc5486','#66acf7','#2cb58a','#aa70f5','#fa85b9','#ff9560','#6ad6e7'][i]+'" fill-rule="evenodd" d="'+path+'"/>','-55 -55 110 110',4),b=>{stamp=i;select(b);$('#tools').children[3].click();drawer(false)}))
+select($('#stamps button'))
+function warn(){loading=false;$('#notice').hidden=false}
+function persist(){
+ if(!db||loading)return
+ try{
+ let tx=db.transaction('pictures','readwrite')
+ tx.onabort=warn
+ tx.objectStore('pictures').put(paint.getImageData(0,0,W,H).data,names[index])
+ }catch{warn()}
+}
+function restore(){
+ try{
+ let req=indexedDB.open('MaevePaintbox',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('pictures')
+ req.onerror=req.onblocked=warn
+ req.onsuccess=()=>{
+ db=req.result
+ let tx=db.transaction('pictures')
+ tx.oncomplete=()=>{loading=false;render()}
+ tx.onabort=warn
+ pages.forEach((p,i)=>{
+ let read=tx.objectStore('pictures').get(names[i])
+ read.onsuccess=()=>{if(read.result)(p.layer??=layer()).putImageData(new ImageData(read.result,W,H),0,0)}
+ })
+ }
+ }catch{warn()}
+}
+function fit(){
+ let box=$('article'),s=Math.min(box.clientWidth/W,box.clientHeight/H)*zoom
+ let x=Math.max(0,(W*s-box.clientWidth)/2),y=Math.max(0,(H*s-box.clientHeight)/2)
+ dx=Math.min(x,Math.max(-x,dx));dy=Math.min(y,Math.max(-y,dy))
+ Object.assign(c.style,{width:W*s+'px',height:H*s+'px',left:(box.clientWidth-W*s)/2+dx+'px',top:(box.clientHeight-H*s)/2+dy+'px'})
+ $('#resetZoom').textContent=Math.round(zoom*100)+'%'
+}
+function scaleTo(z,x=0,y=0,mx=0,my=0){
+ z=Math.max(1,Math.min(6,z))
+ dx=x+(dx-x)*z/zoom+mx;dy=y+(dy-y)*z/zoom+my;zoom=z;fit()
+}
+$('#resetZoom').onclick=()=>scaleTo(1)
+$('#plus').onclick=()=>scaleTo(zoom*1.5)
+$('#minus').onclick=()=>scaleTo(zoom/1.5)
+c.onwheel=e=>{e.preventDefault();let r=$('article').getBoundingClientRect();scaleTo(zoom*Math.exp(-e.deltaY*.003),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)}
+let contacts=new Map(),gesture,pan
+function pair(){
+ let [a,b]=contacts.values(),r=$('article').getBoundingClientRect()
+ return {x:(a.clientX+b.clientX-r.left-r.right)/2,y:(a.clientY+b.clientY-r.top-r.bottom)/2,d:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
+}
+c.onpointerdown=e=>{
+ if(loading||pointer==='pad'||contacts.size>=2)return
+ c.setPointerCapture(e.pointerId);contacts.set(e.pointerId,e)
+ if(contacts.size===2){
+ if(pointer){paint.putImageData(page.history.pop(),0,0);render();pointer=null}
+ gesture=pair();return
+ }
+ if(e.button!==0||e.shiftKey){pan=e;return}
+ pointer=e.pointerId;remember();last=null;draw(e)
+}
+c.oncontextmenu=e=>e.preventDefault()
+c.onpointermove=e=>{
+ if(!contacts.has(e.pointerId))return
+ contacts.set(e.pointerId,e)
+ if(gesture){
+ if(contacts.size===2){let g=pair();scaleTo(zoom*g.d/gesture.d,gesture.x,gesture.y,g.x-gesture.x,g.y-gesture.y);gesture=g}
+ return
+ }
+ if(pan){scaleTo(zoom,0,0,e.clientX-pan.clientX,e.clientY-pan.clientY);pan=e;return}
+ if(pointer===e.pointerId&&tool!==4)draw(e)
+}
+c.onlostpointercapture=c.onpointerup=c.onpointercancel=e=>{
+ contacts.delete(e.pointerId)
+ if(!contacts.size)gesture=pan=null
+ if(pointer===e.pointerId){pointer=null;persist()}
+}
+restore()
+
 new ResizeObserver(fit).observe($('article'))
 let albumLast=[6,0]
 $('#albums').onclick=e=>{
@@ -192,24 +292,34 @@ if(tool===6){
   paint.beginPath();paint.arc(a+(x-a)*i/steps,b+(y-b)*i/steps,size*.82,0,Math.PI*2);paint.fill()
  }
 }else if(tool===3){
-if(!last||d>size*.85){paint.translate(x,y);paint.rotate(Math.random());paint.beginPath();for(let i=0;i<10;i++){let t=i*Math.PI/5,k=size*(i%2?.38:.9);paint.lineTo(k*Math.cos(t),k*Math.sin(t))}paint.closePath();paint.fill();paint.strokeStyle='white';paint.lineWidth=2;paint.stroke()}else{paint.restore();return}
+if(!last||d>size*2.6){
+paint.translate(x,y);paint.scale(size*.024,size*.024)
+let path=new Path2D(shapes[stamp][1])
+paint.fill(path,'evenodd');paint.strokeStyle='white';paint.lineWidth=2;paint.stroke(path)
+}else{paint.restore();return}
+}else if(tool===2){
+let length=Math.max(1,Math.ceil(d/2))
+for(let j=1;j<=length;j++){
+ let u=a+(x-a)*j/length,v=b+(y-b)*j/length
+ for(let k=0;k<36;k++){
+ let off=(k/35-.5)*size*1.65
+ paint.globalAlpha=.1+.15*(1-Math.abs(off)/size)
+ paint.beginPath();paint.arc(u+off*.8,v+off*.6+Math.sin(k*71)*size*.14,size*(.035+.055*(k%4)/3),0,Math.PI*2);paint.fill()
+ }
+}
 }else if(tool===1){
 paint.globalAlpha=.55;for(let i=0;i<Math.max(1,d)*size*.19;i++){let t=Math.random(),u=Math.random()*6.28,k=Math.sqrt(Math.random())*size*.32;paint.fillRect(a+t*(x-a)+k*Math.cos(u),b+t*(y-b)+k*Math.sin(u),2,2)}
 }else{
 if(tool===5){paint.globalCompositeOperation='destination-out';paint.lineWidth*=1.6}
-if(tool===2){paint.globalAlpha=.36;paint.lineWidth*=1.7}
+
 paint.beginPath();paint.moveTo(a,b);paint.lineTo(x+.01,y);paint.stroke()
 }paint.restore()}
 last=[x,y];render()
 }
-c.onpointerdown=e=>{if(pointer||e.button!==0)return;pointer=e.pointerId;c.setPointerCapture(pointer);remember();last=null;draw(e)}
-c.onpointermove=e=>{if(pointer===e.pointerId&&tool!==4)draw(e)}
-c.onlostpointercapture=e=>{if(pointer===e.pointerId)pointer=null}
-
 const aim=$('#aim'),guide=$('#guide'),padStatus=$('#status')
 let px=W/2,py=H*.46,activePad=null,previous=[],tick=0,clearStart=null,armed=false
 function message(t){if(padStatus.textContent!==t)padStatus.textContent=t}
-function endStroke(){if(pointer==='pad'){pointer=null;last=null}}
+function endStroke(){if(pointer==='pad'){persist();pointer=null;last=null}}
 function resetPad(){
  endStroke();activePad=null;previous=[];clearStart=null;armed=false
  aim.hidden=true;guide.classList.remove('ready')
@@ -222,14 +332,14 @@ function cycle(group,step){
 }
 function cursor(){
  const scale=c.clientWidth/W
- let diameter=Math.max(16,scale*(tool===4?0:size*[1,.64,1.7,1.8,1,1.6,1.64][tool]))
+ let diameter=Math.max(16,scale*(tool===4?0:size*[1,.64,1.7,2.4,1,1.6,1.64][tool]))
  aim.hidden=false
  Object.assign(aim.style,{left:c.offsetLeft+px*scale+'px',top:c.offsetTop+py*c.clientHeight/H+'px',width:diameter+'px',height:diameter+'px'})
  aim.style.setProperty('--dot',tool===6?'hsl('+rainbowHue+',90%,59%)':tool===5?'white':colour)
  aim.style.setProperty('--tip',tool===5?'#ffffff88':colour+'44')
  aim.classList.toggle('busy',pointer==='pad')
 }
-function control(p,now){
+function control(p,now){if(loading)return
  const keys=p.buttons.map((v,i)=>v.pressed||((i===6||i===7)&&v.value>.12))
  const hit=i=>keys[i]&&!previous[i]
  const dt=Math.max(0,Math.min(.05,(now-tick)/1000));tick=now
@@ -247,6 +357,7 @@ function control(p,now){
   if(hit(4)||hit(5))cycle('footer',hit(5)?1:-1)
   if(hit(14)||hit(15))cycle('#tools',hit(15)?1:-1)
   if(hit(12)||hit(13))cycle('.row',hit(12)?1:-1)
+  if(tool===3&&hit(11))cycle('#stamps',1)
   if(hit(3))cycle('#pics',1)
   if(hit(1))undo.click()
   if(hit(9))$('#save').click()
